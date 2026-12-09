@@ -33,6 +33,8 @@ let selectedPayment = "";
 let currentView = "home";
 let currentUser = null;
 let authMode = "login";
+let catalogStatus="loading";
+let orderInProgress=false;
 
 /* =================================================
    ESTILOS
@@ -1292,16 +1294,21 @@ function renderProductGrid(){
   const box=document.getElementById("products");
   if(!box) return;
 
-  const term=(document.getElementById("search")?.value || "").trim().toLowerCase();
+  if(catalogStatus!=="ready"){
+    box.innerHTML=`<div class="empty" style="grid-column:1/-1">${catalogStatus==="loading"?"Cargando catálogo…":'No pudimos cargar los precios actuales. <button id="retryCatalog">Reintentar</button>'}</div>`;
+    document.getElementById("retryCatalog")?.addEventListener("click",loadProducts);return;
+  }
+  const term=normalize((document.getElementById("search")?.value || "").trim());
 
   const list=products.filter(p=>{
     const categoryOk=["verduras","tuberculos","hierbas"].includes(normalize(p.category)) && (currentCategory==="Todos" || normalize(p.category)===normalize(currentCategory));
-    const textOk=!term || p.name.toLowerCase().includes(term);
+    const textOk=!term || normalize(p.name).includes(term);
     return categoryOk && textOk;
   });
 
   if(!list.length){
     box.innerHTML=`<div class="empty" style="grid-column:1/-1">No encontramos ese producto.</div>`;
+    teranSetCatalogView(teranCatalogView);
     return;
   }
 
@@ -1349,6 +1356,7 @@ function cartTotal(){
 }
 
 function addToCart(id){
+  if(catalogStatus!=="ready")return;
   const p=products.find(x=>x.id===id);
   if(!p) return;
 
@@ -1488,6 +1496,7 @@ function updateCheckoutDelivery(){
   if(total) total.textContent=cost===null?`S/ ${cartTotal().toFixed(2)} + envío`:`S/ ${(cartTotal()+cost).toFixed(2)}`;
 }
 function openCheckout(){
+  if(orderInProgress)return;
   if(!cart.length){
     navigate("cart");
     return;
@@ -1679,6 +1688,7 @@ function localOrderDate(value){
 ================================================= */
 
 async function saveOrder(){
+  if(orderInProgress)return;
 
   const name=document.getElementById("name").value.trim();
   const phone=document.getElementById("phone").value.trim();
@@ -1708,6 +1718,8 @@ async function saveOrder(){
   }
 
   const button=document.getElementById("confirm");
+  const payment=selectedPayment;
+  orderInProgress=true;
   button.disabled=true;
   button.textContent="Registrando pedido...";
 
@@ -1729,6 +1741,16 @@ async function saveOrder(){
       throw new Error("SUPABASE_NOT_CONFIGURED");
     }
 
+    // Comprobar precios vigentes antes de registrar el pedido.
+    const fresh=await fetchCatalog();
+    const byId=new Map(fresh.map(p=>[Number(p.id),p]));
+    const changed=cart.some(item=>!byId.has(item.id)||Number(byId.get(item.id).precio)!==item.price);
+    if(changed){
+      useCatalogRows(fresh);
+      cart=cart.flatMap(item=>{const p=products.find(p=>p.id===item.id);return p?[{...p,quantity:item.quantity}]:[];});
+      alert("El catálogo cambió. Revisa los precios y disponibilidad del carrito antes de confirmar.");
+      renderCart();return;
+    }
     const {data:authData,error:authError}=await client.auth.getUser();
     if(authError) console.warn("No se pudo verificar sesión",authError);
     const userId=authData?.user?.id || null;
@@ -1740,10 +1762,11 @@ async function saveOrder(){
         telefono:phone,
         direccion:`${address} - ${district}`,
         referencia:reference || null,
-        forma_pago:selectedPayment,
+        forma_pago:payment,
         productos:orderProducts,
         total,
-        estado:"Pendiente"
+        items:orderProducts.reduce((sum,p)=>sum+p.cantidad,0),
+        estado:"pendiente"
       });
 
     if(error) throw error;
@@ -1754,7 +1777,7 @@ async function saveOrder(){
       address,
       district,
       reference,
-      payment:selectedPayment,
+      payment,
       subtotal,
       shippingCost,
       total,
@@ -1762,6 +1785,7 @@ async function saveOrder(){
     });
 
     rememberLocalOrder({
+      userId,
       localRef:"VT-"+Date.now().toString(36).toUpperCase(),
       createdAt:new Date().toISOString(),
       products:orderProducts,
@@ -1769,10 +1793,12 @@ async function saveOrder(){
       subtotal,
       shippingCost,
       district,
-      payment:selectedPayment,
+      payment,
       statusAtCreation:"Pendiente",
       whatsappUrl:text
     });
+    cart=[];
+    selectedPayment="";
     showSuccess(text);
 
   }catch(error){
@@ -1783,7 +1809,7 @@ async function saveOrder(){
     button.textContent="✓ Confirmar pedido";
 
     alert("No se pudo registrar el pedido. Revisa tu conexión e inténtalo nuevamente.");
-  }
+  }finally{orderInProgress=false; if(button.isConnected)button.disabled=false;}
 }
 
 function buildWhatsAppMessage(order){
@@ -1862,7 +1888,7 @@ function showSuccess(whatsappUrl){
   document.getElementById("topCart")?.addEventListener("click",()=>navigate("cart"));
 
   document.getElementById("sendWhatsApp").addEventListener("click",()=>{
-    window.open(whatsappUrl,"_blank");
+    window.open(whatsappUrl,"_blank","noopener,noreferrer");
   });
 
   document.getElementById("buyAgain").addEventListener("click",()=>{
@@ -1881,7 +1907,7 @@ function showSuccess(whatsappUrl){
 
 async function renderOrders(){
   currentView="orders";
-  const history=readLocalOrders();
+  const history=readLocalOrders().filter(order=>currentUser ? order.userId===currentUser.id : !order.userId);
   document.getElementById("app").innerHTML=`
     ${header()}
     <main class="page account-page">
@@ -1936,12 +1962,12 @@ async function renderOrders(){
 
 function renderAuthPanel(){
   if(!client) return `<section class="account-panel"><h2>Acceso de clientes</h2><p>La conexión a Supabase no está configurada. Verifica config.js antes de publicar.</p></section>`;
-  if(currentUser) return `<section class="account-panel"><h2>🔐 Mi sesión</h2><p>Has iniciado sesión como <strong>${esc(currentUser.email||"Cliente")}</strong>.</p><div class="account-actions"><button class="account-action-main" id="authOrders">Ver mis pedidos en línea</button><button class="account-action-alt" id="authLogout">Cerrar sesión</button></div></section>`;
+  if(currentUser && authMode!=="update") return `<section class="account-panel"><h2>🔐 Mi sesión</h2><p>Has iniciado sesión como <strong>${esc(currentUser.email||"Cliente")}</strong>.</p><div class="account-actions"><button class="account-action-main" id="authOrders">Ver mis pedidos en línea</button><button class="account-action-alt" id="authLogout">Cerrar sesión</button></div></section>`;
   return `<section class="account-panel"><h2>🔐 ${authMode==="signup"?"Crear cuenta":authMode==="reset"?"Recuperar contraseña":authMode==="update"?"Establecer contraseña nueva":"Iniciar sesión"}</h2>
     <p>Con una cuenta podrás consultar tus próximos pedidos desde cualquier celular.</p>
     <form class="auth-form" id="authForm">
       ${authMode!=="update"?`<label>Correo electrónico<input id="authEmail" type="email" autocomplete="email" required placeholder="correo@ejemplo.com"></label>`:""}
-      ${authMode!=="reset" ? `<label>${authMode==="update"?"Nueva contraseña":"Contraseña"}<input id="authPassword" type="password" autocomplete="${authMode==="signup"?"new-password":"current-password"}" required minlength="6" placeholder="Mínimo 6 caracteres"></label>` : ""}
+      ${authMode!=="reset" ? `<label>${authMode==="update"?"Nueva contraseña":"Contraseña"}<input id="authPassword" type="password" autocomplete="${["signup","update"].includes(authMode)?"new-password":"current-password"}" required minlength="6" placeholder="Mínimo 6 caracteres"></label>` : ""}
       <button class="account-action-main" type="submit">${authMode==="signup"?"Crear mi cuenta":authMode==="reset"?"Enviar enlace de recuperación":authMode==="update"?"Guardar nueva contraseña":"Entrar a mi cuenta"}</button>
       <div id="authMessage" role="status" aria-live="polite"></div>
     </form>
@@ -1953,7 +1979,7 @@ function renderAuthPanel(){
 async function submitAuth(event){
   event.preventDefault();
   if(!client) return;
-  const email=document.getElementById("authEmail")?.value.trim();
+  const email=document.getElementById("authEmail")?.value?.trim();
   const password=document.getElementById("authPassword")?.value||"";
   const message=document.getElementById("authMessage");
   const submit=document.querySelector("#authForm button[type=submit]");
@@ -1963,7 +1989,7 @@ async function submitAuth(event){
   try{
     let result;
     if(authMode==="update") result=await client.auth.updateUser({password});
-    else if(authMode==="signup") result=await client.auth.signUp({email,password,options:{emailRedirectTo:"https://divialtuve-png.github.io/Verduleria-Teran-/"}});
+    else if(authMode==="signup") result=await client.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
     else if(authMode==="reset") result=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
     else result=await client.auth.signInWithPassword({email,password});
     if(result.error) throw result.error;
@@ -2054,7 +2080,7 @@ const TERAN_BOT_SVG = `<svg class="teran-bot" viewBox="0 0 230 250" xmlns="http:
 const smartBasketState={budget:30,people:2,days:7,items:[],generated:false};
 const smartKeywords=["tomate","zanahoria","cebolla","papa","lechuga","brocoli","pepino","espinaca","zapallo","apio","culantro","coliflor","pimiento","acelga","repollo","beterraga","camote","yuca"];
 function smartEligibleProducts(){
-  return products.filter(p=>["verduras","tuberculos","hierbas"].includes(normalize(p.category)) && Number.isFinite(p.price) && p.price>0 && Number.isFinite(Number(p.id)));
+  return catalogStatus!=="ready"?[]:products.filter(p=>["verduras","tuberculos","hierbas"].includes(normalize(p.category)) && Number.isFinite(p.price) && p.price>0 && Number.isFinite(Number(p.id)));
 }
 function smartBuildBasket(){
   const budget=smartBasketState.budget;
@@ -2173,6 +2199,7 @@ function renderTeranRecipes(){
 }
 
 function navigate(view){
+  if(orderInProgress)return;
   if(view==="smart"){
     renderSmartBasket();
     return;
@@ -2230,57 +2257,45 @@ const starterCatalog = [
 function useCatalogRows(rows){
   products.length=0;
   (rows || []).forEach(row=>{
+    if(row.activo===false || row.active===false || !Number.isFinite(Number(row.precio ?? row.price)) || Number(row.precio ?? row.price)<0)return;
     const category=row.categoria || row.category || "Otros";
     if(!["verduras","tuberculos","hierbas"].includes(normalize(category))) return;
     const name=row.nombre || row.name || "Producto";
     const unit=row.unidad || row.unit || "kg";
     products.push({
-      id:row.id,
+      id:Number(row.id),
       name,
       category,
       unit,
       unitLabel:unitLabel(unit),
       price:Number(row.precio ?? row.price)||0,
-      image:teranFotoProducto(name,row.image_url || fallbackImage(name,category))
+      image:teranFotoProducto(name,row.imagen_url || row.image_url || fallbackImage(name,category))
     });
   });
   renderProductGrid();
 }
 
-async function loadProducts(){
-
-  // Mostrar inmediatamente un catálogo válido. Esto evita la pantalla
-  // vacía mientras Supabase responde.
-  useCatalogRows(starterCatalog);
-
-  if(!client){
-    console.warn("Supabase aún no está configurado. Se mantiene el catálogo de respaldo.");
-    return;
-  }
-
+async function fetchCatalog(){
+  if(!client)throw new Error("SUPABASE_NOT_CONFIGURED");
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),10000);
   try{
-    const request=client
-      .from("productos")
-      .select("*")
-      .order("id");
-
-    const timeout=new Promise((_,reject)=>
-      setTimeout(()=>reject(new Error("TIMEOUT_PRODUCTS")),7000)
-    );
-
-    const result=await Promise.race([request,timeout]);
-
-    if(!result.error && Array.isArray(result.data) && result.data.length){
-      const activeRows=result.data.filter(row=>row.activo !== false);
-      useCatalogRows(activeRows.length ? activeRows : result.data);
-    }
+    const result=await client.from("productos").select("id,nombre,categoria,unidad,precio,activo").eq("activo",true).order("id").abortSignal(controller.signal);
+    if(result.error)throw result.error;
+    return Array.isArray(result.data)?result.data:[];
+  }finally{clearTimeout(timer);}
+}
+async function loadProducts(){
+  catalogStatus="loading";renderProductGrid();
+  try{
+    const rows=await fetchCatalog();
+    catalogStatus="ready";useCatalogRows(rows);
+    if(currentView==="smart"){smartBasketState.generated=false;smartBasketState.items=[];renderSmartBasket();}
   }catch(error){
-    console.warn("Catálogo remoto no disponible; se mantiene el catálogo de respaldo.",error);
+    catalogStatus="error";products.length=0;renderProductGrid();
+    console.warn("Catálogo remoto no disponible",error);
   }
 }
-
-
-
 
 function unitLabel(unit){
 
@@ -2312,7 +2327,10 @@ if(client){
   client.auth.onAuthStateChange((_event,session)=>{
     if(_event==="PASSWORD_RECOVERY") authMode="update";
     currentUser=session?.user||null;
-    if(currentView==="account") renderAccount();
-    if(currentView==="orders") renderOrders();
+    setTimeout(()=>{
+      if(_event==="PASSWORD_RECOVERY") navigate("account");
+      else if(currentView==="account") renderAccount();
+      else if(currentView==="orders") renderOrders();
+    },0);
   });
 }

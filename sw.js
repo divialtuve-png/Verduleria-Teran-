@@ -1,21 +1,6 @@
-/* Verdulería Terán — service worker anti-caché */
-const CACHE_NAME = 'verduleria-teran-v7';
-
-self.addEventListener('install', event => {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
-  );
-});
+/* Verdulería Terán — actualización sin caché de precios ni pedidos. */
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil((async()=>{
+  for(const key of await caches.keys()) if(key.startsWith('verduleria-teran-')) await caches.delete(key);
+  await self.clients.claim();
+})()));
