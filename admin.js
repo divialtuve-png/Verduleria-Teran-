@@ -22,11 +22,23 @@ $('login').addEventListener('click',async()=>{
   if(!READY)return;
   const email=$('email').value.trim(),password=$('password').value;
   if(!email||!password){status('Ingresa correo y contraseña.');return;}
-  const {error}=await supabase.auth.signInWithPassword({email,password});
-  if(error){status(error.message);return;}
-  await showAdmin();
+  $('login').disabled=true;status('Verificando acceso…');
+  try{
+    const {error}=await supabase.auth.signInWithPassword({email,password});
+    if(error){status(error.code==='invalid_credentials'||/invalid login credentials/i.test(error.message)?'Correo o contraseña incorrectos. Comprueba el correo administrador o usa Recuperar contraseña.':error.message);return;}
+    await showAdmin();
+  }catch(error){status('No se pudo conectar. '+(error.message||''));}
+  finally{$('login').disabled=false;}
 });
-
+$('recover').addEventListener('click',async()=>{
+  if(!READY)return;
+  const email=$('email').value.trim();if(!email||!$('email').checkValidity()){status('Escribe tu correo administrativo para recuperar la contraseña.');return;}
+  $('recover').disabled=true;
+  try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:new URL('./',location.href).href});
+    if(error)throw error;status('Si la cuenta existe, revisa tu correo y sigue el enlace para establecer una contraseña nueva.');
+  }catch(error){status('No se pudo enviar el enlace: '+error.message);}
+  finally{$('recover').disabled=false;}
+});
 $('logout').addEventListener('click',async()=>{await supabase.auth.signOut();location.reload();});
 
 async function showAdmin(){
@@ -34,7 +46,7 @@ async function showAdmin(){
   if(authError || !auth?.user){status('Inicia sesión nuevamente.');return;}
   const {data: profile,error}=await supabase.from('profiles').select('role').eq('id',auth.user.id).maybeSingle();
   if(error || profile?.role!=='admin'){
-    status('Esta cuenta no tiene acceso administrativo.');
+    status(error?'No se pudo comprobar tu permiso administrativo. '+error.message:'Esta cuenta no tiene acceso administrativo.');
     await supabase.auth.signOut();return;
   }
   $('loginCard').classList.add('hidden');$('adminApp').classList.remove('hidden');$('logout').classList.remove('hidden');

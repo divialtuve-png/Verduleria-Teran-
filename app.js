@@ -1015,72 +1015,23 @@ function normalize(value){
     .replace(/[^a-z0-9]/g,"");
 }
 
-/*
-  Imagen de respaldo por producto/categoría.
-  Primero se utiliza image_url de public.products si existe.
-  Esto permite aprovechar las imágenes que ya estén asociadas
-  a los 93 productos en Supabase.
-*/
-const imageLibrary = {
-  papa:"https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=700&q=90",
-  tomate:"https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=700&q=90",
-  cebolla:"https://images.unsplash.com/photo-1508747703725-719777637510?auto=format&fit=crop&w=700&q=90",
-  zanahoria:"https://images.unsplash.com/photo-1445282768818-728615cc910a?auto=format&fit=crop&w=700&q=90",
-  limon:"https://images.unsplash.com/photo-1590502593747-42a996133562?auto=format&fit=crop&w=700&q=90",
-  lechuga:"https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=700&q=90",
-  brocoli:"https://images.unsplash.com/photo-1459411621453-7b03977f4bfc?auto=format&fit=crop&w=700&q=90",
-  pepino:"https://images.unsplash.com/photo-1449300079323-02e209d9d3a6?auto=format&fit=crop&w=700&q=90",
-  palta:"https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=700&q=90",
-  platano:"https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=700&q=90",
-  manzana:"https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=700&q=90",
-  naranja:"https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=700&q=90",
-  fresa:"https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=700&q=90",
-  uva:"https://images.unsplash.com/photo-1537640538966-79f369143f8f?auto=format&fit=crop&w=700&q=90",
-  sandia:"https://images.unsplash.com/photo-1563114773-84221bd62daa?auto=format&fit=crop&w=700&q=90",
-  melon:"https://images.unsplash.com/photo-1498842812179-c81beecf902c?auto=format&fit=crop&w=700&q=90",
-  mango:"https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=700&q=90",
-  piña:"https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=700&q=90",
-  ajo:"https://images.unsplash.com/photo-1540148426945-6cf22a6b2383?auto=format&fit=crop&w=700&q=90",
-  pimiento:"https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?auto=format&fit=crop&w=700&q=90",
-  aji:"https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=700&q=90",
-  espinaca:"https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=700&q=90",
-  apio:"https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=700&q=90",
-  coliflor:"https://images.unsplash.com/photo-1568584711271-7b0f0a2b1f17?auto=format&fit=crop&w=700&q=90",
-  repollo:"https://images.unsplash.com/photo-1598030343246-eec71cb4427d?auto=format&fit=crop&w=700&q=90",
-  beterraga:"https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=700&q=90"
-};
-
-const fallbackByCategory = {
-  verduras:"https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=90",
-  frutas:"https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=90",
-  tuberculos:"https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=700&q=90",
-  hierbas:"https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=700&q=90",
-  otros:"https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=90"
-};
-
-// Fotografías verificadas del catálogo WhatsApp; sin el recuadro de precio.
+// Solo fotos correspondientes al producto. Nunca mostrar otra verdura como respaldo.
 const teranFotosVerificadas = {
-  'olluco': 'catalogo-olluco.jpg',
-  'zapallo macre': 'catalogo-zapallo-macre.jpg',
-  'palta': 'catalogo-palta.jpg',
-  'aguacate': 'catalogo-palta.jpg',
-  'limon': 'catalogo-limon.jpg'
+  olluco:'catalogo-olluco.jpg', zapallomacre:'catalogo-zapallo-macre.jpg',
+  palta:'catalogo-palta.jpg', aguacate:'catalogo-palta.jpg', limon:'catalogo-limon.jpg'
 };
+const noProductPhoto='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220"><rect width="300" height="220" fill="#edf4e9"/><text x="150" y="100" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#376548">Foto pendiente</text><text x="150" y="128" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#376548">Verdulería Terán</text></svg>');
+function fallbackImage(){return noProductPhoto;}
 function teranFotoProducto(nombre, imagenActual){
-  const n=normalize(nombre);
-  if(n.includes('zapallo macre')) return teranFotosVerificadas['zapallo macre'];
-  if(n.includes('olluco')) return teranFotosVerificadas.olluco;
-  if(n.includes('palta') || n.includes('aguacate')) return teranFotosVerificadas.palta;
-  if(n==='limon' || n.startsWith('limon ')) return teranFotosVerificadas.limon;
-  return imagenActual;
+  return teranFotosVerificadas[normalize(nombre)] || imagenActual || noProductPhoto;
 }
-function fallbackImage(name,category){
-  const n=normalize(name);
-  for(const key of Object.keys(imageLibrary)){
-    if(n.includes(normalize(key))) return imageLibrary[key];
-  }
-  const c=normalize(category);
-  return fallbackByCategory[c] || fallbackByCategory.otros;
+function catalogCategory(name,category){
+  const n=normalize(name), c=normalize(category);
+  if(c==='frutas' && !/^(limon|palta|aguacate)/.test(n))return null;
+  if(/^(papa|camote|olluco|oca|mashua|yuca|yacon|arracacha)/.test(n))return 'Tubérculos';
+  if(c==='hierbas' || /^(culantro|perejil)/.test(n))return 'Hierbas';
+  if(c==='otros')return 'Otros';
+  return 'Verduras';
 }
 
 /* =================================================
@@ -1216,7 +1167,7 @@ function renderHome(){
       </div>
 
       <div class="categories" id="categories">
-        ${["Todos","Verduras","Tubérculos","Hierbas"].map(c=>`
+        ${["Todos","Verduras","Tubérculos","Hierbas","Otros"].map(c=>`
           <button class="category ${currentCategory===c?"active":""}" data-category="${esc(c)}">
             ${esc(c)}
           </button>
@@ -1301,7 +1252,7 @@ function renderProductGrid(){
   const term=normalize((document.getElementById("search")?.value || "").trim());
 
   const list=products.filter(p=>{
-    const categoryOk=["verduras","tuberculos","hierbas"].includes(normalize(p.category)) && (currentCategory==="Todos" || normalize(p.category)===normalize(currentCategory));
+    const categoryOk=currentCategory==="Todos" || normalize(p.category)===normalize(currentCategory);
     const textOk=!term || normalize(p.name).includes(term);
     return categoryOk && textOk;
   });
@@ -1328,8 +1279,8 @@ function renderProductGrid(){
         <div class="card-unit">${esc(p.unitLabel)}</div>
 
         <div class="card-bottom">
-          <span class="price">S/ ${p.price.toFixed(2)}</span>
-          <button class="add" data-add="${p.id}">+</button>
+          <span class="price">${p.price>0?`S/ ${p.price.toFixed(2)}`:"Consultar precio"}</span>
+          <button class="add" data-add="${p.id}" ${p.price>0?"":"disabled aria-label=\"Precio pendiente\""}>+</button>
         </div>
       </div>
     </article>
@@ -1358,7 +1309,7 @@ function cartTotal(){
 function addToCart(id){
   if(catalogStatus!=="ready")return;
   const p=products.find(x=>x.id===id);
-  if(!p) return;
+  if(!p || !(p.price>0)) return;
 
   const item=cart.find(x=>x.id===id);
 
@@ -1744,10 +1695,10 @@ async function saveOrder(){
     // Comprobar precios vigentes antes de registrar el pedido.
     const fresh=await fetchCatalog();
     const byId=new Map(fresh.map(p=>[Number(p.id),p]));
-    const changed=cart.some(item=>!byId.has(item.id)||Number(byId.get(item.id).precio)!==item.price);
+    const changed=cart.some(item=>!byId.has(item.id)||!(Number(byId.get(item.id).precio)>0)||Number(byId.get(item.id).precio)!==item.price);
     if(changed){
       useCatalogRows(fresh);
-      cart=cart.flatMap(item=>{const p=products.find(p=>p.id===item.id);return p?[{...p,quantity:item.quantity}]:[];});
+      cart=cart.flatMap(item=>{const p=products.find(p=>p.id===item.id);return p && p.price>0?[{...p,quantity:item.quantity}]:[];});
       alert("El catálogo cambió. Revisa los precios y disponibilidad del carrito antes de confirmar.");
       renderCart();return;
     }
@@ -2258,9 +2209,9 @@ function useCatalogRows(rows){
   products.length=0;
   (rows || []).forEach(row=>{
     if(row.activo===false || row.active===false || !Number.isFinite(Number(row.precio ?? row.price)) || Number(row.precio ?? row.price)<0)return;
-    const category=row.categoria || row.category || "Otros";
-    if(!["verduras","tuberculos","hierbas"].includes(normalize(category))) return;
     const name=row.nombre || row.name || "Producto";
+    const category=catalogCategory(name,row.categoria || row.category || "Otros");
+    if(!category)return;
     const unit=row.unidad || row.unit || "kg";
     products.push({
       id:Number(row.id),
@@ -2275,14 +2226,40 @@ function useCatalogRows(rows){
   renderProductGrid();
 }
 
+function mergeCatalogPrices(rows, detailed, prices, presentations){
+  const byName=new Map();
+  for(const p of detailed||[]){const k=normalize(p.name);byName.set(k,[...(byName.get(k)||[]),p]);}
+  const codeById=new Map((presentations||[]).filter(x=>x.active!==false).map(x=>[String(x.id),normalize(x.code)]));
+  const priceMap=new Map();
+  for(const p of prices||[]){const code=codeById.get(String(p.presentation_id)), v=Number(p.price);if(!code||p.active===false||!(v>0)||!Number.isFinite(v))continue;
+    const key=String(p.product_id)+':'+code;const set=priceMap.get(key)||new Set();set.add(v);priceMap.set(key,set);}
+  return rows.map(row=>{const match=byName.get(normalize(row.nombre))||[];const product=match.length===1?match[0]:null;
+    const u=normalize(row.unidad), code=['kg','kilo','kilos'].includes(u)?'kilo':['unidad','und'].includes(u)?'unidad':u==='atado'?'atado':null;
+    const prices=product&&code?priceMap.get(String(product.id)+':'+code):null;
+    // El precio vigente de la tienda prevalece si existe; si falta, recuperar el precio guardado de la misma presentación.
+    const alt=prices?.size===1?[...prices][0]:0;
+    const original=Number(row.precio)||0;
+    return {...row,precio:original>0?original:alt,image_url:product?.image_url||null};
+  });
+}
 async function fetchCatalog(){
   if(!client)throw new Error("SUPABASE_NOT_CONFIGURED");
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),10000);
+  const timer=setTimeout(()=>controller.abort(),20000);
   try{
     const result=await client.from("productos").select("id,nombre,categoria,unidad,precio,activo").eq("activo",true).order("id").abortSignal(controller.signal);
     if(result.error)throw result.error;
-    return Array.isArray(result.data)?result.data:[];
+    const rows=Array.isArray(result.data)?result.data:[];
+    try{
+      const [d,pr,ps1,ps2]=await Promise.all([
+        client.from('products').select('id,name,image_url,active').eq('active',true).abortSignal(controller.signal),
+        client.from('presentations').select('id,code,active').eq('active',true).abortSignal(controller.signal),
+        client.from('product_prices').select('product_id,presentation_id,price,active').eq('active',true).gt('price',0).order('id').range(0,999).abortSignal(controller.signal),
+        client.from('product_prices').select('product_id,presentation_id,price,active').eq('active',true).gt('price',0).order('id').range(1000,1999).abortSignal(controller.signal)
+      ]);
+      if(d.error||pr.error||ps1.error||ps2.error)throw new Error('No se pudieron consultar los precios por presentación');
+      return mergeCatalogPrices(rows,d.data,[...(ps1.data||[]),...(ps2.data||[])],pr.data);
+    }catch(error){console.warn('Catálogo complementario no disponible',error);return rows;}
   }finally{clearTimeout(timer);}
 }
 async function loadProducts(){
