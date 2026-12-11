@@ -991,7 +991,7 @@ style.textContent += `
 .teran-feature-photo:active{transform:scale(.98)!important}
 @media(max-width:375px){.teran-features{gap:8px!important;margin-left:9px!important;margin-right:9px!important}.teran-feature.teran-feature-photo{border-radius:15px!important}}
 `;
-style.textContent += '\n/* Catálogo renovado: la fotografía y el nombre son protagonistas. */\n.teran-catalog-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 12px 13px;color:#386347;font-size:12px;font-weight:700}\n.teran-view-buttons{display:flex;gap:4px;padding:4px;border-radius:16px;background:#f0f7ed;border:1px solid #dcead8}\n.teran-view-buttons button{width:39px;height:35px;border:0;border-radius:11px;background:transparent;color:#446b50;font-size:23px;cursor:pointer}\n.teran-view-buttons button.active{background:#148341;color:white;box-shadow:0 2px 7px #125a2930}\n.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:0 12px}\n.products .card{border:1px solid #e2eadf;border-radius:19px;box-shadow:0 5px 17px #153e1d0c;overflow:hidden}\n.products .card-image{aspect-ratio:1/1.13;background:#f5faf2}\n.products .card-image img{width:100%;height:100%;object-fit:cover}\n.products .card-body{padding:10px 11px 12px}\n.products .card-name{font-size:14px;color:#074f29;line-height:1.2}\n.products .card-unit{font-size:11px;color:#657569}\n.products .card-bottom{margin-top:9px}\n.products .price{color:#0a7133;font-size:15px;font-weight:900}\n.products .add{background:linear-gradient(130deg,#25c736,#087b2b);color:white;border-radius:50%;min-width:35px;min-height:35px;box-shadow:0 3px 8px #098b2630}\n.products.teran-list-view{display:flex;flex-direction:column;gap:10px}\n.products.teran-list-view .card{display:grid;grid-template-columns:116px minmax(0,1fr);min-height:116px}\n.products.teran-list-view .card-image{height:100%;aspect-ratio:auto}\n.products.teran-list-view .card-body{display:flex;flex-direction:column;justify-content:center;padding:10px 13px}\n.products.teran-list-view .card-name{min-height:0}\n@media(min-width:780px){.products:not(.teran-list-view){grid-template-columns:repeat(4,minmax(0,1fr))}}\n';
+style.textContent += '\n/* Catálogo renovado: la fotografía y el nombre son protagonistas. */\n.teran-catalog-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 12px 13px;color:#386347;font-size:12px;font-weight:700}\n.teran-view-buttons{display:flex;gap:4px;padding:4px;border-radius:16px;background:#f0f7ed;border:1px solid #dcead8}\n.teran-view-buttons button{width:39px;height:35px;border:0;border-radius:11px;background:transparent;color:#446b50;font-size:23px;cursor:pointer}\n.teran-view-buttons button.active{background:#148341;color:white;box-shadow:0 2px 7px #125a2930}\n.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:0 12px}\n.products .card{border:1px solid #e2eadf;border-radius:19px;box-shadow:0 5px 17px #153e1d0c;overflow:hidden}\n.products .card-image{aspect-ratio:1/1.13;background:#f5faf2}\n.products .card-image img{width:100%;height:100%;object-fit:contain}\n.products .card-body{padding:10px 11px 12px}\n.products .card-name{font-size:14px;color:#074f29;line-height:1.2}\n.products .card-unit{font-size:11px;color:#657569}\n.products .card-bottom{margin-top:9px}\n.products .price{color:#0a7133;font-size:15px;font-weight:900}\n.products .add{background:linear-gradient(130deg,#25c736,#087b2b);color:white;border-radius:50%;min-width:35px;min-height:35px;box-shadow:0 3px 8px #098b2630}\n.products.teran-list-view{display:flex;flex-direction:column;gap:10px}\n.products.teran-list-view .card{display:grid;grid-template-columns:116px minmax(0,1fr);min-height:116px}\n.products.teran-list-view .card-image{height:100%;aspect-ratio:auto}\n.products.teran-list-view .card-body{display:flex;flex-direction:column;justify-content:center;padding:10px 13px}\n.products.teran-list-view .card-name{min-height:0}\n@media(min-width:780px){.products:not(.teran-list-view){grid-template-columns:repeat(4,minmax(0,1fr))}}\n';
 document.head.appendChild(style);
 
 /* =================================================
@@ -1016,18 +1016,57 @@ function normalize(value){
 }
 
 // Solo fotos correspondientes al producto. Nunca mostrar otra verdura como respaldo.
-const teranFotosVerificadas = {
-  olluco:'catalogo-olluco.jpg', zapallomacre:'catalogo-zapallo-macre.jpg',
-  palta:'catalogo-palta.jpg', aguacate:'catalogo-palta.jpg', limon:'catalogo-limon.jpg'
-};
+const teranFotosVerificadas = [
+  {keys:['choclobebeblanco'], file:'catalogo-choclo-bebe-blanco.png'},
+  {keys:['lechugahidroponicaseda','lechugaseda'], file:'catalogo-lechuga-hidroponica-seda.png'},
+  {keys:['repolloblancoymorado'], file:'catalogo-repollo-blanco-y-morado.jpg'},
+  {keys:['verduradechifa','verdurasdechifa','chifa'], file:'catalogo-verdura-de-chifa.png'},
+  {keys:['mixdelechugas'], file:'catalogo-mix-de-lechugas.png'},
+  {keys:['ensaladacocida'], file:'catalogo-ensalada-cocida.png'},
+  {keys:['ensaladarusa'], file:'catalogo-ensalada-rusa.png'},
+  {keys:['picantedecarne'], file:'catalogo-picante-de-carne.png'},
+  {keys:['lechugasvariedades'], file:'catalogo-lechugas-variedades.png'},
+  {keys:['espinacabebe'], file:'catalogo-espinaca-bebe.png'},
+  {keys:['zanahoriabebe'], file:'catalogo-zanahoria-bebe.png'},
+  {keys:['chocloamericano'], file:'catalogo-choclo-americano.png'},
+  {keys:['champinon200grs','champinonbandeja'], file:'catalogo-champinon-bandeja.png'},
+  {keys:['habaspeladas'], file:'catalogo-habas-peladas.png'},
+  {keys:['arvejapelada'], file:'catalogo-arveja-pelada.png'},
+  {keys:['sopawantan','sopadewantan','wantan'], file:'catalogo-sopa-wantan.png'},
+  {keys:['tomatecherry'], file:'catalogo-tomate-cherry.png'},
+  {keys:['camoteamarillo'], file:'catalogo-camote-amarillo.jpg'},
+  {keys:['camotemorado'], file:'catalogo-camote-morado.jpg'},
+  {keys:['cebollaamarilla'], file:'catalogo-cebolla-amarilla.jpg'},
+  {keys:['cebollaroja'], file:'catalogo-cebolla-roja.jpg'},
+  {keys:['papablanca'], file:'catalogo-papa-blanca.jpg'},
+  {keys:['papaamarilla'], file:'catalogo-papa-amarilla.jpg'},
+  {keys:['paparosada'], file:'catalogo-papa-rosada.jpg'},
+  {keys:['coliflor'], file:'catalogo-coliflor.jpg'},
+  {keys:['brocoli'], file:'catalogo-brocoli.jpg'},
+  {keys:['zanahoria'], file:'catalogo-zanahoria.jpg'},
+  {keys:['pepino'], file:'catalogo-pepino.jpg'},
+  {keys:['choclo'], file:'catalogo-choclo.jpg'},
+  {keys:['champinon','champinones'], file:'catalogo-champinon.jpg'},
+  {keys:['espinaca'], file:'catalogo-espinaca.jpg'},
+  {keys:['lechuga'], file:'catalogo-lechuga.jpg'},
+  {keys:['yuca'], file:'catalogo-yuca.jpg'},
+  {keys:['maracuya'], file:'catalogo-maracuya.jpg'},
+  {keys:['clavelinas','florescomestiblesclavelinas'], file:'catalogo-clavelinas.png'},
+  {keys:['olluco'], file:'catalogo-olluco.jpg'},
+  {keys:['zapallomacre'], file:'catalogo-zapallo-macre.jpg'},
+  {keys:['palta','aguacate'], file:'catalogo-palta.jpg'},
+  {keys:['limon'], file:'catalogo-limon.jpg'}
+];
 const noProductPhoto='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220"><rect width="300" height="220" fill="#edf4e9"/><text x="150" y="100" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#376548">Foto pendiente</text><text x="150" y="128" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#376548">Verdulería Terán</text></svg>');
 function fallbackImage(){return noProductPhoto;}
 function teranFotoProducto(nombre, imagenActual){
-  return teranFotosVerificadas[normalize(nombre)] || imagenActual || noProductPhoto;
+  const n=normalize(nombre);
+  const hit=teranFotosVerificadas.find(item=>item.keys.includes(n));
+  return hit ? hit.file : (imagenActual || noProductPhoto);
 }
 function catalogCategory(name,category){
   const n=normalize(name), c=normalize(category);
-  if(c==='frutas' && !/^(limon|palta|aguacate)/.test(n))return null;
+  if(c==='frutas' || /^(limon|palta|aguacate|maracuya)/.test(n))return 'Frutas';
   if(/^(papa|camote|olluco|oca|mashua|yuca|yacon|arracacha)/.test(n))return 'Tubérculos';
   if(c==='hierbas' || /^(culantro|perejil)/.test(n))return 'Hierbas';
   if(c==='otros')return 'Otros';
@@ -1167,7 +1206,7 @@ function renderHome(){
       </div>
 
       <div class="categories" id="categories">
-        ${["Todos","Verduras","Tubérculos","Hierbas","Otros"].map(c=>`
+        ${["Todos","Verduras","Tubérculos","Frutas","Hierbas","Otros"].map(c=>`
           <button class="category ${currentCategory===c?"active":""}" data-category="${esc(c)}">
             ${esc(c)}
           </button>
